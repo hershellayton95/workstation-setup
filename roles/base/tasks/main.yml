@@ -40,4 +40,4 @@
   ansible.builtin.user:
     name: "{{ target_user }}"
     shell: /usr/bin/zsh
-  when: not is_wsl or (ansible_service_mgr == 'systemd')
+  when: not is_wsl or (ansible_facts['service_mgr'] == 'systemd')

@@ -7,20 +7,20 @@
   pre_tasks:
     - name: Rileva se la macchina è WSL
       ansible.builtin.set_fact:
-        is_wsl: "{{ 'microsoft' in (ansible_kernel | lower) }}"
+        is_wsl: "{{ 'microsoft' in (ansible_facts['kernel'] | lower) }}"
       tags: [always]
 
     - name: Carica le variabili specifiche della distribuzione
       ansible.builtin.include_vars: "{{ item }}"
       with_first_found:
-        - "vars/{{ ansible_os_family }}.yml"
+        - "vars/{{ ansible_facts['os_family'] }}.yml"
         - "vars/{{ ansible_distribution }}.yml"
       tags: [always]
 
     - name: Aggiorna la cache dei pacchetti (Arch)
       community.general.pacman:
         update_cache: true
-      when: ansible_os_family == "Archlinux"
+      when: ansible_facts['os_family'] == "Archlinux"
       tags: [always]
 
   roles:
@@ -31,7 +31,7 @@
       tags: [containers, k8s]
 
     - role: aur
-      when: ansible_os_family == "Archlinux"
+      when: ansible_facts['os_family'] == "Archlinux"
       tags: [aur]
 
     - role: desktop

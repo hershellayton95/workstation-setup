@@ -3,3 +3,9 @@ aur_helper: "yay"              # oppure "paru"
 enable_docker_service: true    # su WSL con Docker Desktop potrai sovrascriverlo a false
 enable_ansible_timer: false    # lascialo false finché lavori in manuale
 workstation_repo_url: "https://github.com/hershellayton95/workstation-setup.git"
+
+ansible_pull_branch: "main"
+ansible_pull_workdir: "/var/lib/ansible-pull/workstation-setup"
+ansible_pull_calendar: "weekly"          # es. daily, weekly, Mon *-*-* 09:00:00
+ansible_pull_randomized_delay: "30m"     # evita picchi se più macchine si svegliano insieme
+ansible_pull_extra_tags: ""              # es. "base,containers" oppure vuoto per tutto

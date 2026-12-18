@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule ansible-pull for workstation-setup
+
+[Timer]
+OnCalendar={{ ansible_pull_calendar }}
+RandomizedDelaySec={{ ansible_pull_randomized_delay }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target
