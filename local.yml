@@ -14,7 +14,7 @@
       ansible.builtin.include_vars: "{{ item }}"
       with_first_found:
         - "vars/{{ ansible_facts['os_family'] }}.yml"
-        - "vars/{{ ansible_distribution }}.yml"
+        - "vars/{{ ansible_facts['distribution'] }}.yml"
       tags: [always]
 
     - name: Aggiorna la cache dei pacchetti (Arch)
