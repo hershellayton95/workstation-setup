@@ -1,1 +1,91 @@
 ---
+- name: Recupera i dati dell'utente target
+  ansible.builtin.user:
+    name: "{{ target_user }}"
+  register: target_user_info
+
+- name: Controlla se yay è installato
+  ansible.builtin.command: "which {{ aur_helper }}"
+  register: aur_helper_check
+  failed_when: false
+  changed_when: false
+
+- name: Crea directory temporanea per build AUR helper
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: aur-helper-
+  register: aur_tmp_dir
+  when: aur_helper_check.rc != 0
+
+- name: Clona repository AUR di yay
+  ansible.builtin.git:
+    repo: "https://aur.archlinux.org/{{ aur_helper }}.git"
+    dest: "{{ aur_tmp_dir.path }}/{{ aur_helper }}"
+    depth: 1
+  when: aur_helper_check.rc != 0
+  become: true
+  become_user: "{{ target_user }}"
+
+- name: Compila e installa AUR helper con makepkg
+  ansible.builtin.command: makepkg -si --noconfirm
+  args:
+    chdir: "{{ aur_tmp_dir.path }}/{{ aur_helper }}"
+  when: aur_helper_check.rc != 0
+  become: true
+  become_user: "{{ target_user }}"
+
+- name: Rimuovi directory temporanea AUR helper
+  ansible.builtin.file:
+    path: "{{ aur_tmp_dir.path }}"
+    state: absent
+  when: aur_helper_check.rc != 0
+
+- name: Componi lista pacchetti AUR per la macchina corrente
+  ansible.builtin.set_fact:
+    aur_packages_to_install: >-
+      {{ aur_common_packages + (aur_desktop_packages if not is_wsl else []) }}
+
+- name: Installa pacchetti AUR
+  kewlfft.aur.aur:
+    name: "{{ aur_packages_to_install }}"
+    use: "{{ aur_helper }}"
+    state: present
+  become: true
+  become_user: "{{ target_user }}"
+
+- name: Controlla se asdf.sh è presente
+  ansible.builtin.stat:
+    path: /opt/asdf-vm/asdf.sh
+  register: asdf_script
+
+- name: Verifica plugin asdf già installati
+  ansible.builtin.shell: |
+    set -o pipefail
+    . /opt/asdf-vm/asdf.sh
+    asdf plugin list
+  args:
+    executable: /bin/bash
+  register: asdf_plugins_out
+  changed_when: false
+  failed_when: false
+  when: asdf_script.stat.exists
+  become: true
+  become_user: "{{ target_user }}"
+  environment:
+    HOME: "{{ target_user_info.home }}"
+
+- name: Installa plugin asdf mancanti
+  ansible.builtin.shell: |
+    set -o pipefail
+    . /opt/asdf-vm/asdf.sh
+    asdf plugin add "{{ item.name }}" "{{ item.url }}"
+  args:
+    executable: /bin/bash
+  when:
+    - asdf_script.stat.exists
+    - "item.name not in (asdf_plugins_out.stdout | default(''))"
+  loop: "{{ asdf_plugins }}"
+  become: true
+  become_user: "{{ target_user }}"
+  environment:
+    HOME: "{{ target_user_info.home }}"
