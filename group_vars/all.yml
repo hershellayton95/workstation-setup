@@ -1,0 +1,5 @@
+target_user: "filippo"
+aur_helper: "yay"              # oppure "paru"
+enable_docker_service: true    # su WSL con Docker Desktop potrai sovrascriverlo a false
+enable_ansible_timer: false    # lascialo false finché lavori in manuale
+workstation_repo_url: "https://github.com/hershellayton95/workstation-setup.git"
