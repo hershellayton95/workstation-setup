@@ -31,7 +31,6 @@
   environment:
     HOME: "{{ target_user_info.home }}"
     GIT_TERMINAL_PROMPT: "0"
-    GIT_SSH_COMMAND: "ssh -o BatchMode=yes"
 
 - name: Controlla eventuali differenze tra repo e HOME (chezmoi status)
   ansible.builtin.command: chezmoi status
