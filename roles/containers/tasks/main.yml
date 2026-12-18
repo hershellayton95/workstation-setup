@@ -43,7 +43,7 @@
   become_user: "{{ target_user }}"
   environment:
     HOME: "{{ target_user_info.home }}"
-    PATH: "{{ target_user_info.home }}/.krew/bin:{{ ansible_facts['env']['PATH'] }}"
+    PATH: "{{ target_user_info.home }}/.krew/bin:{{ lookup('ansible.builtin.env', 'PATH') }}"
 
 - name: Verifica plugin Krew installati
   ansible.builtin.command: kubectl krew list
@@ -53,7 +53,7 @@
   become_user: "{{ target_user }}"
   environment:
     HOME: "{{ target_user_info.home }}"
-    PATH: "{{ target_user_info.home }}/.krew/bin:{{ ansible_facts['env']['PATH'] }}"
+    PATH: "{{ target_user_info.home }}/.krew/bin:{{ lookup('ansible.builtin.env', 'PATH') }}"
 
 - name: Installa plugin Krew
   ansible.builtin.command: "kubectl krew install {{ item }}"
@@ -63,4 +63,4 @@
   become_user: "{{ target_user }}"
   environment:
     HOME: "{{ target_user_info.home }}"
-    PATH: "{{ target_user_info.home }}/.krew/bin:{{ ansible_facts['env']['PATH'] }}"
+    PATH: "{{ target_user_info.home }}/.krew/bin:{{ lookup('ansible.builtin.env', 'PATH') }}"
