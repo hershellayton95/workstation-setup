@@ -38,6 +38,9 @@
       when: not is_wsl
       tags: [desktop, gui]
 
+    - role: chezmoi
+      tags: [chezmoi, dotfiles]
+
     - role: ansible_timer
       when: enable_ansible_timer | bool
       tags: [timer]

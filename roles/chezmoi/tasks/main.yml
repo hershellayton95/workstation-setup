@@ -1,0 +1,58 @@
+---
+- name: Recupera i dati dell'utente target
+  ansible.builtin.user:
+    name: "{{ target_user }}"
+  register: target_user_info
+
+- name: Verifica se chezmoi è inizializzato
+  ansible.builtin.stat:
+    path: "{{ target_user_info.home }}/.config/chezmoi/chezmoi.toml"
+  register: chezmoi_config
+
+- name: Salta il ruolo se chezmoi non è ancora configurato
+  ansible.builtin.meta: end_role
+  when: not chezmoi_config.stat.exists
+
+- name: Assicura che la directory ~/.cache esista
+  ansible.builtin.file:
+    path: "{{ target_user_info.home }}/.cache"
+    state: directory
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    mode: "0755"
+
+- name: Prova ad aggiornare il repo locale di chezmoi (non interattivo)
+  ansible.builtin.command: chezmoi git -- pull --ff-only
+  register: chezmoi_pull
+  changed_when: "'Already up to date.' not in chezmoi_pull.stdout and chezmoi_pull.rc == 0"
+  failed_when: false
+  become: true
+  become_user: "{{ target_user }}"
+  environment:
+    HOME: "{{ target_user_info.home }}"
+    GIT_TERMINAL_PROMPT: "0"
+    GIT_SSH_COMMAND: "ssh -o BatchMode=yes"
+
+- name: Controlla eventuali differenze tra repo e HOME (chezmoi status)
+  ansible.builtin.command: chezmoi status
+  register: chezmoi_status
+  changed_when: false
+  become: true
+  become_user: "{{ target_user }}"
+  environment:
+    HOME: "{{ target_user_info.home }}"
+
+- name: Salva il report di drift se ci sono differenze
+  ansible.builtin.copy:
+    dest: "{{ target_user_info.home }}/.cache/chezmoi-drift.txt"
+    content: "{{ chezmoi_status.stdout }}\n"
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    mode: "0644"
+  when: chezmoi_status.stdout | trim | length > 0
+
+- name: Rimuovi il report di drift se tutto è allineato
+  ansible.builtin.file:
+    path: "{{ target_user_info.home }}/.cache/chezmoi-drift.txt"
+    state: absent
+  when: chezmoi_status.stdout | trim | length == 0
