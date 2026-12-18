@@ -2,10 +2,13 @@
 Description=Run ansible-pull for workstation-setup
 Wants=network-online.target
 After=network-online.target
+StartLimitIntervalSec=2h
+StartLimitBurst=3
 
 [Service]
-Type=oneshot
-User=root
+Type=exec
+Restart=on-failure
+RestartSec=15m
 Environment="LC_ALL=C.UTF-8"
 Environment="LANG=C.UTF-8"
 Environment="ANSIBLE_COLLECTIONS_PATH=/usr/share/ansible/collections:/root/.ansible/collections"
@@ -17,6 +20,8 @@ ExecStart=/usr/bin/ansible-pull \
   --force \
   -e "target_user={{ target_user }} aur_helper={{ aur_helper }} enable_docker_service={{ enable_docker_service | bool }} enable_ansible_timer=false"{% if ansible_pull_extra_tags | length > 0 %} \
   --tags {{ ansible_pull_extra_tags }}{% endif %}
+
+ExecStopPost=/bin/sh -c 'if [ "$SERVICE_RESULT" = "success" ]; then rm -f /var/lib/ansible-pull/failed; else date "+%%Y-%%m-%%d %%H:%%M" > /var/lib/ansible-pull/failed; fi'
 
 [Install]
 WantedBy=multi-user.target
