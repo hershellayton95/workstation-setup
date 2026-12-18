@@ -13,20 +13,14 @@
     - name: Carica le variabili specifiche della distribuzione
       ansible.builtin.include_vars: "{{ item }}"
       with_first_found:
-        - "vars/{{ ansible_distribution }}.yml"
         - "vars/{{ ansible_os_family }}.yml"
+        - "vars/{{ ansible_distribution }}.yml"
       tags: [always]
 
     - name: Aggiorna la cache dei pacchetti (Arch)
       community.general.pacman:
         update_cache: true
       when: ansible_os_family == "Archlinux"
-      tags: [always]
-
-    - name: Aggiorna la cache dei pacchetti (Fedora)
-      ansible.builtin.dnf:
-        update_cache: true
-      when: ansible_distribution == "Fedora"
       tags: [always]
 
   roles:
@@ -39,10 +33,6 @@
     - role: aur
       when: ansible_os_family == "Archlinux"
       tags: [aur]
-
-    - role: fedora_extras
-      when: ansible_distribution == "Fedora"
-      tags: [fedora]
 
     - role: desktop
       when: not is_wsl

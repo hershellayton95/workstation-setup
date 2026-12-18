@@ -1,0 +1,85 @@
+---
+pacman_base_packages:
+  - man-db
+  - neovim
+  - tree
+  - age
+  - git
+  - zsh
+  - curl
+  - base-devel
+  - kubectl
+  - net-tools
+  - inetutils
+  - openssl
+  - zoxide
+  - fzf
+  - gettext
+  - shellcheck
+  - starship
+  - screen
+  - atuin
+  - nmap
+  - wireguard-tools
+  - bat
+  - gitleaks
+  - chezmoi
+
+pacman_container_packages:
+  - docker
+  - podman
+  - docker-compose
+  - podman-compose
+  - buildah
+  - helm
+  - skopeo
+  - kustomize
+  - dive
+  - crane
+  - k9s
+  - krew
+
+pacman_desktop_packages:
+  - wl-clipboard
+  - xclip
+  - meld
+  - chromium
+  - kleopatra
+  - keepassxc
+  - xournalpp
+  - timeshift
+
+aur_common_packages:
+  - asdf-vm
+  - kind
+  - ttf-firacode-nerd
+  - logseq-desktop
+
+aur_desktop_packages:
+  - timeshift-autosnap
+
+zsh_custom_plugins:
+  - repo: zsh-users/zsh-history-substring-search
+    name: zsh-history-substring-search
+  - repo: zsh-users/zsh-completions
+    name: zsh-completions
+  - repo: zsh-users/zsh-autosuggestions
+    name: zsh-autosuggestions
+  - repo: zsh-users/zsh-syntax-highlighting
+    name: zsh-syntax-highlighting
+
+asdf_plugins:
+  - name: crane
+    url: https://github.com/dmpe/asdf-crane.git
+  - name: dive
+    url: https://github.com/looztra/asdf-dive.git
+
+helm_plugins:
+  - name: push
+    url: https://github.com/chartmuseum/helm-push
+
+krew_plugins:
+  - neat
+  - oidc-login
+  - cnf
+  - node-shell

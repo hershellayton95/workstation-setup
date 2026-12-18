@@ -1,1 +1,5 @@
 ---
+- name: Installa pacchetti desktop e GUI (pacman)
+  community.general.pacman:
+    name: "{{ pacman_desktop_packages }}"
+    state: present

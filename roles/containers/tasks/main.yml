@@ -1,1 +1,66 @@
 ---
+- name: Installa pacchetti container e Kubernetes (pacman)
+  community.general.pacman:
+    name: "{{ pacman_container_packages }}"
+    state: present
+
+- name: Recupera i dati dell'utente target
+  ansible.builtin.user:
+    name: "{{ target_user }}"
+  register: target_user_info
+
+- name: Abilita e avvia Docker se systemd è attivo
+  ansible.builtin.systemd:
+    name: docker.service
+    enabled: true
+    state: started
+  when:
+    - enable_docker_service | bool
+    - ansible_service_mgr == 'systemd'
+
+- name: Verifica plugin Helm installati
+  ansible.builtin.command: helm plugin list
+  register: helm_plugins_out
+  changed_when: false
+  become: true
+  become_user: "{{ target_user }}"
+  environment:
+    HOME: "{{ target_user_info.home }}"
+
+- name: Installa plugin Helm
+  ansible.builtin.command: "helm plugin install {{ item.url }} --verify=false"
+  when: "item.name not in helm_plugins_out.stdout"
+  loop: "{{ helm_plugins }}"
+  become: true
+  become_user: "{{ target_user }}"
+  environment:
+    HOME: "{{ target_user_info.home }}"
+
+- name: Aggiorna indice Krew
+  ansible.builtin.command: kubectl krew update
+  changed_when: false
+  become: true
+  become_user: "{{ target_user }}"
+  environment:
+    HOME: "{{ target_user_info.home }}"
+    PATH: "{{ target_user_info.home }}/.krew/bin:{{ ansible_env.PATH }}"
+
+- name: Verifica plugin Krew installati
+  ansible.builtin.command: kubectl krew list
+  register: krew_plugins_out
+  changed_when: false
+  become: true
+  become_user: "{{ target_user }}"
+  environment:
+    HOME: "{{ target_user_info.home }}"
+    PATH: "{{ target_user_info.home }}/.krew/bin:{{ ansible_env.PATH }}"
+
+- name: Installa plugin Krew
+  ansible.builtin.command: "kubectl krew install {{ item }}"
+  when: "item not in krew_plugins_out.stdout_lines"
+  loop: "{{ krew_plugins }}"
+  become: true
+  become_user: "{{ target_user }}"
+  environment:
+    HOME: "{{ target_user_info.home }}"
+    PATH: "{{ target_user_info.home }}/.krew/bin:{{ ansible_env.PATH }}"
