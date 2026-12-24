@@ -7,16 +7,16 @@
   ansible.builtin.meta: end_role
   when: aur_packages | default([]) | length == 0
 
-- name: Verifica che l'AUR helper sia installato
-  ansible.builtin.command: "which {{ aur_helper | default('yay') }}"
-  register: aur_helper_check
+- name: Verifica che yay sia installato
+  ansible.builtin.command: which yay
+  register: yay_check
   changed_when: false
   failed_when: false
 
-- name: Fallisci se l'AUR helper non è disponibile
+- name: Fallisci se yay non è disponibile
   ansible.builtin.fail:
-    msg: "AUR helper '{{ aur_helper | default('yay') }}' non trovato nel PATH."
-  when: aur_helper_check.rc != 0
+    msg: "yay non trovato nel PATH."
+  when: yay_check.rc != 0
 
 - name: Recupera l'elenco dei pacchetti già installati
   ansible.builtin.command: pacman -Qq
@@ -39,8 +39,8 @@
         mode: "0440"
         validate: "visudo -cf %s"
 
-    - name: Installa pacchetti AUR con {{ aur_helper | default('yay') }}
-      ansible.builtin.command: "{{ aur_helper | default('yay') }} -S --noconfirm --needed {{ missing_aur_pkgs | join(' ') }}"
+    - name: Installa pacchetti AUR con yay
+      ansible.builtin.command: "yay -S --noconfirm --needed {{ missing_aur_pkgs | join(' ') }}"
       become: true
       become_user: "{{ target_user }}"
 
