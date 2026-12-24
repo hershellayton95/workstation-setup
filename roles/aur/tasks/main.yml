@@ -1,91 +1,51 @@
 ---
-- name: Recupera i dati dell'utente target
-  ansible.builtin.user:
-    name: "{{ target_user }}"
-  register: target_user_info
+- name: Salta il ruolo AUR su distribuzioni non Arch
+  ansible.builtin.meta: end_role
+  when: ansible_facts['distribution'] != 'Archlinux'
 
-- name: Controlla se yay è installato
-  ansible.builtin.command: "which {{ aur_helper }}"
+- name: Salta il ruolo AUR se non ci sono pacchetti da installare
+  ansible.builtin.meta: end_role
+  when: aur_packages | default([]) | length == 0
+
+- name: Verifica che l'AUR helper sia installato
+  ansible.builtin.command: "which {{ aur_helper | default('yay') }}"
   register: aur_helper_check
+  changed_when: false
   failed_when: false
+
+- name: Fallisci se l'AUR helper non è disponibile
+  ansible.builtin.fail:
+    msg: "AUR helper '{{ aur_helper | default('yay') }}' non trovato nel PATH."
+  when: aur_helper_check.rc != 0
+
+- name: Recupera l'elenco dei pacchetti già installati
+  ansible.builtin.command: pacman -Qq
+  register: installed_pkgs
   changed_when: false
 
-- name: Crea directory temporanea per build AUR helper
-  ansible.builtin.tempfile:
-    state: directory
-    prefix: aur-helper-
-  register: aur_tmp_dir
-  when: aur_helper_check.rc != 0
-
-- name: Clona repository AUR di yay
-  ansible.builtin.git:
-    repo: "https://aur.archlinux.org/{{ aur_helper }}.git"
-    dest: "{{ aur_tmp_dir.path }}/{{ aur_helper }}"
-    depth: 1
-  when: aur_helper_check.rc != 0
-  become: true
-  become_user: "{{ target_user }}"
-
-- name: Compila e installa AUR helper con makepkg
-  ansible.builtin.command: makepkg -si --noconfirm
-  args:
-    chdir: "{{ aur_tmp_dir.path }}/{{ aur_helper }}"
-  when: aur_helper_check.rc != 0
-  become: true
-  become_user: "{{ target_user }}"
-
-- name: Rimuovi directory temporanea AUR helper
-  ansible.builtin.file:
-    path: "{{ aur_tmp_dir.path }}"
-    state: absent
-  when: aur_helper_check.rc != 0
-
-- name: Componi lista pacchetti AUR per la macchina corrente
+- name: Calcola i pacchetti AUR mancanti
   ansible.builtin.set_fact:
-    aur_packages_to_install: >-
-      {{ aur_common_packages + (aur_desktop_packages if not is_wsl else []) }}
+    missing_aur_pkgs: "{{ aur_packages | difference(installed_pkgs.stdout_lines) }}"
 
-- name: Installa pacchetti AUR
-  kewlfft.aur.aur:
-    name: "{{ aur_packages_to_install }}"
-    use: "{{ aur_helper }}"
-    state: present
-  become: true
-  become_user: "{{ target_user }}"
+- name: Installa i pacchetti AUR mancanti
+  when: missing_aur_pkgs | length > 0
+  block:
+    - name: Consenti temporaneamente pacman senza password per l'installazione AUR
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/99-ansible-aur-temp
+        content: "{{ target_user }} ALL=(ALL) NOPASSWD: /usr/bin/pacman\n"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: "visudo -cf %s"
 
-- name: Controlla se asdf.sh è presente
-  ansible.builtin.stat:
-    path: /opt/asdf-vm/asdf.sh
-  register: asdf_script
+    - name: Installa pacchetti AUR con {{ aur_helper | default('yay') }}
+      ansible.builtin.command: "{{ aur_helper | default('yay') }} -S --noconfirm --needed {{ missing_aur_pkgs | join(' ') }}"
+      become: true
+      become_user: "{{ target_user }}"
 
-- name: Verifica plugin asdf già installati
-  ansible.builtin.shell: |
-    set -o pipefail
-    . /opt/asdf-vm/asdf.sh
-    asdf plugin list
-  args:
-    executable: /bin/bash
-  register: asdf_plugins_out
-  changed_when: false
-  failed_when: false
-  when: asdf_script.stat.exists
-  become: true
-  become_user: "{{ target_user }}"
-  environment:
-    HOME: "{{ target_user_info.home }}"
-
-- name: Installa plugin asdf mancanti
-  ansible.builtin.shell: |
-    set -o pipefail
-    . /opt/asdf-vm/asdf.sh
-    asdf plugin add "{{ item.name }}" "{{ item.url }}"
-  args:
-    executable: /bin/bash
-  when:
-    - asdf_script.stat.exists
-    - "item.name not in (asdf_plugins_out.stdout | default(''))"
-  loop: "{{ asdf_plugins }}"
-  become: true
-  become_user: "{{ target_user }}"
-  environment:
-    HOME: "{{ target_user_info.home }}"
+  always:
+    - name: Rimuovi la regola sudoers temporanea
+      ansible.builtin.file:
+        path: /etc/sudoers.d/99-ansible-aur-temp
+        state: absent
