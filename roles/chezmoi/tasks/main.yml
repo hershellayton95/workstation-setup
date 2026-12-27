@@ -4,13 +4,37 @@
     name: "{{ target_user }}"
   register: target_user_info
 
+- name: Assicura che la directory di configurazione di chezmoi esista
+  ansible.builtin.file:
+    path: "{{ target_user_info.home }}/.config/chezmoi"
+    state: directory
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    mode: "0700"
+
+- name: Installa la chiave age di chezmoi dalla vault
+  ansible.builtin.copy:
+    dest: "{{ target_user_info.home }}/.config/chezmoi/key.txt"
+    content: "{{ vault_chezmoi_age_key | trim }}\n"
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    mode: "0600"
+  no_log: true
+
 - name: Verifica se chezmoi è inizializzato
   ansible.builtin.stat:
     path: "{{ target_user_info.home }}/.config/chezmoi/chezmoi.toml"
   register: chezmoi_config
 
-- name: Salta il ruolo se chezmoi non è ancora configurato
-  ansible.builtin.meta: end_role
+- name: Inizializza chezmoi dal repository dei dotfiles
+  ansible.builtin.command: "chezmoi init --no-tty {{ chezmoi_dotfiles_repo }}"
+  args:
+    creates: "{{ target_user_info.home }}/.config/chezmoi/chezmoi.toml"
+  become: true
+  become_user: "{{ target_user }}"
+  environment:
+    HOME: "{{ target_user_info.home }}"
+    GIT_TERMINAL_PROMPT: "0"
   when: not chezmoi_config.stat.exists
 
 - name: Assicura che la directory ~/.cache esista

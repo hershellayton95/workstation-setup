@@ -7,7 +7,7 @@ Automazione della workstation **Arch Linux** tramite `ansible-pull`, progettata 
 - **Zero dipendenze da Ansible Galaxy per AUR:** il ruolo `aur` usa direttamente `yay` e `pacman` con una regola `sudoers` temporanea (`block`/`always`) rimossa subito dopo l'installazione.
 - **Esecuzione automatica via systemd:** `ansible-pull.timer` giornaliero (`Persistent=true`) con retry automatici e scrittura di un flag `/var/lib/ansible-pull/failed` in caso di errore.
 - **Sicuro su rolling release:** i task garantiscono la presenza dei pacchetti (`state: present`) ma **non** eseguono aggiornamenti automatici di sistema (`pacman -Syu` / `yay` restano manuali).
-- **Integrazione con `chezmoi`:** rileva eventuale drift dei dotfile e lo espone tramite banner nel terminale.
+- **Integrazione con `chezmoi`:** inizializza la configurazione se assente, installa la chiave `age` dalla vault e rileva eventuale drift dei dotfile esposto tramite banner nel terminale.
 
 ## Prerequisiti
 
@@ -19,13 +19,34 @@ sudo pacman -S --needed ansible git
 
 > **Nota:** installa sempre `ansible` da `pacman` (`/usr/bin/ansible-pull`), non tramite `pip` o `asdf`, perché sia `sudo` sia `systemd` usano il `PATH` di sistema.
 
+### Segreti e Ansible Vault
+
+La chiave privata `age` di `chezmoi` è salvata come variabile `vault_chezmoi_age_key` in `group_vars/all/vault.yml`, cifrato con Ansible Vault.
+
+La password della vault deve trovarsi nel file locale `~/.config/ansible/vault-pass` (permessi `0600`), non tracciato da Git; è usata sia per l'esecuzione manuale sia dal servizio `ansible-pull`.
+
+```bash
+mkdir -p ~/.config/ansible
+nano ~/.config/ansible/vault-pass
+chmod 600 ~/.config/ansible/vault-pass
+```
+
+Per modificare il file cifrato:
+
+```bash
+ansible-vault edit group_vars/all/vault.yml --vault-password-file ~/.config/ansible/vault-pass
+```
+
 ## Bootstrap da zero
+
+Prima di avviare il bootstrap crea `~/.config/ansible/vault-pass` con la password della vault:
 
 ```bash
 sudo ansible-pull \
   -U https://github.com/hershellayton95/workstation-setup.git \
   -C main \
   -d /var/lib/ansible-pull/workstation-setup \
+  --vault-password-file /home/filippo/.config/ansible/vault-pass \
   -e "target_user=filippo enable_docker_service=true enable_ansible_timer=true"
 ```
 
