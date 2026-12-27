@@ -18,6 +18,7 @@ ExecStart=/usr/bin/ansible-pull \
   -d {{ ansible_pull_workdir }} \
   --accept-host-key \
   --force \
+  --full \
   --vault-password-file {{ ansible_vault_password_file }} \
   -e "target_user={{ target_user }} enable_docker_service={{ enable_docker_service | bool }} enable_ansible_timer=false"{% if ansible_pull_extra_tags | length > 0 %} \
   --tags {{ ansible_pull_extra_tags }}{% endif %}

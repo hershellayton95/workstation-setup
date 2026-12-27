@@ -46,6 +46,7 @@ sudo ansible-pull \
   -U https://github.com/hershellayton95/workstation-setup.git \
   -C main \
   -d /var/lib/ansible-pull/workstation-setup \
+  --full \
   --vault-password-file /home/filippo/.config/ansible/vault-pass \
   -e "target_user=filippo enable_docker_service=true enable_ansible_timer=true"
 ```
