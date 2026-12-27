@@ -5,6 +5,10 @@
   become: true
 
   pre_tasks:
+    - name: Carica le variabili cifrate della vault
+      ansible.builtin.include_vars: "{{ playbook_dir }}/vars/vault.yml"
+      tags: [always]
+
     - name: Rileva se la macchina è WSL
       ansible.builtin.set_fact:
         is_wsl: "{{ 'microsoft' in (ansible_facts['kernel'] | lower) }}"

@@ -21,7 +21,7 @@ sudo pacman -S --needed ansible git
 
 ### Segreti e Ansible Vault
 
-La chiave privata `age` di `chezmoi` è salvata come variabile `vault_chezmoi_age_key` in `group_vars/all/vault.yml`, cifrato con Ansible Vault.
+La chiave privata `age` di `chezmoi` è salvata come variabile `vault_chezmoi_age_key` in `vars/vault.yml`, cifrato con Ansible Vault e caricato esplicitamente dal playbook con `include_vars`.
 
 La password della vault deve trovarsi nel file locale `~/.config/ansible/vault-pass` (permessi `0600`), non tracciato da Git; è usata sia per l'esecuzione manuale sia dal servizio `ansible-pull`.
 
@@ -34,7 +34,7 @@ chmod 600 ~/.config/ansible/vault-pass
 Per modificare il file cifrato:
 
 ```bash
-ansible-vault edit group_vars/all/vault.yml --vault-password-file ~/.config/ansible/vault-pass
+ansible-vault edit vars/vault.yml --vault-password-file ~/.config/ansible/vault-pass
 ```
 
 ## Bootstrap da zero

@@ -18,7 +18,7 @@ while IFS= read -r file; do
   first_line="${content%%$'\n'*}"
 
   # 1. I file vault Ansible devono essere davvero cifrati
-  if [[ "$file" =~ (^|/)(group_vars|host_vars)/.*vault(\.ya?ml)?$ ]]; then
+  if [[ "$file" =~ (^|/)(group_vars|host_vars|vars)/.*vault(\.ya?ml)?$ ]]; then
     if [[ "$first_line" != \$ANSIBLE_VAULT\;* ]]; then
       echo -e "${RED}[BLOCCATO]${NC} $file sembra un file vault ma NON è cifrato con ansible-vault!"
       echo "           Cifralo con: ansible-vault encrypt $file"
