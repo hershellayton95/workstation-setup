@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+RED='\033[0;31m'
+YELLOW='\033[0;33m'
+NC='\033[0m'
+errors=0
+
+# Elenco file in staging (aggiunti, copiati o modificati)
+staged_files=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$staged_files" ] && exit 0
+
+while IFS= read -r file; do
+  # Ignora la cartella degli hook stessi
+  [[ "$file" == .githooks/* ]] && continue
+
+  content=$(git show ":$file")
+  first_line="${content%%$'\n'*}"
+
+  # 1. I file vault Ansible devono essere davvero cifrati
+  if [[ "$file" =~ (^|/)(group_vars|host_vars)/.*vault(\.ya?ml)?$ ]]; then
+    if [[ "$first_line" != \$ANSIBLE_VAULT\;* ]]; then
+      echo -e "${RED}[BLOCCATO]${NC} $file sembra un file vault ma NON è cifrato con ansible-vault!"
+      echo "           Cifralo con: ansible-vault encrypt $file"
+      errors=$((errors + 1))
+    fi
+    continue
+  fi
+
+  # Un file già cifrato con Ansible Vault non può contenere segreti in chiaro
+  if [[ "$first_line" == \$ANSIBLE_VAULT\;* ]]; then
+    continue
+  fi
+
+  # 2. Blocca nomi di file sensibili non cifrati (esclude le chiavi .pub)
+  if [[ "$file" != *.pub ]] && [[ "$file" =~ (^|/)(id_ed25519|id_rsa|id_ecdsa|id_dsa)([._-]|$) || "$file" =~ (^|/)(\.?vault[-_.]?pass(\.txt)?|vault[-_.]?password(\.txt)?|.*\.vault[-_.]?pass) || "$file" =~ secrets.*\.env || "$file" =~ (^|/)\.git-credentials || "$file" =~ (^|/)kube/config || "$file" =~ \.ovpn$ || "$file" =~ \.pem$ || "$file" =~ \.key$ || "$file" =~ (^|/)key\.txt$ ]]; then
+    echo -e "${RED}[BLOCCATO]${NC} File sensibile non cifrato: $file"
+    echo "           Sposta eventuali segreti in un file vault cifrato con ansible-vault."
+    errors=$((errors + 1))
+    continue
+  fi
+
+  # 3. Cerca segreti comuni in chiaro nel contenuto
+  if [[ "$content" =~ (BEGIN\ (OPENSSH|RSA|EC|DSA|PGP)\ PRIVATE\ KEY|BEGIN\ PRIVATE\ KEY|AGE-SECRET-KEY-|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}) ]]; then
+    echo -e "${RED}[BLOCCATO]${NC} Possibile chiave privata o token in chiaro rilevato in: $file"
+    errors=$((errors + 1))
+  fi
+
+  # 4. Variabili vault_* in chiaro in file YAML non cifrati
+  if [[ "$file" == *.yml || "$file" == *.yaml || "$file" == *.j2 ]]; then
+    if grep -Eq '^[[:space:]]*vault_[A-Za-z0-9_]+:' <<< "$content"; then
+      echo -e "${RED}[BLOCCATO]${NC} Variabile vault_* in chiaro in $file: usa un file cifrato con ansible-vault."
+      errors=$((errors + 1))
+    fi
+  fi
+done <<< "$staged_files"
+
+# 5. Scansione opzionale con gitleaks (se installato)
+if command -v gitleaks >/dev/null 2>&1; then
+  if ! gitleaks protect --staged --redact; then
+    echo -e "${RED}[BLOCCATO]${NC} gitleaks ha rilevato potenziali segreti nei file in staging."
+    errors=$((errors + 1))
+  fi
+else
+  echo -e "${YELLOW}[INFO]${NC} gitleaks non installato: eseguiti solo i controlli base."
+fi
+
+if [ "$errors" -gt 0 ]; then
+  echo -e "\n${RED}Commit annullato:${NC} trovati $errors problemi di sicurezza."
+  echo "Se è un falso positivo intenzionale, puoi forzare con: git commit --no-verify"
+  exit 1
+fi
