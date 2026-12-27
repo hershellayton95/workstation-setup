@@ -45,6 +45,9 @@
     - role: chezmoi
       tags: [chezmoi, dotfiles]
 
+    - role: keepass
+      tags: [keepass]
+
     - role: ansible_timer
       when: enable_ansible_timer | bool
       tags: [timer]

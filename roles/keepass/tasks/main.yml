@@ -1,0 +1,42 @@
+---
+- name: Salta il download del database KeePass se disabilitato
+  ansible.builtin.meta: end_role
+  when: not (enable_keepass_download | default(false) | bool)
+
+- name: Verifica la configurazione del download KeePass
+  ansible.builtin.assert:
+    that:
+      - keepass_webdav_url | length > 0
+      - keepass_webdav_url is match('^https?://')
+      - keepass_db_dir | length > 0
+      - keepass_db_filename | length > 0
+    fail_msg: >-
+      Configura keepass_webdav_url, keepass_db_dir e keepass_db_filename
+      in group_vars/all/vars.yml prima di abilitare enable_keepass_download.
+
+- name: Recupera i dati dell'utente target
+  ansible.builtin.user:
+    name: "{{ target_user }}"
+  register: target_user_info
+
+- name: Assicura che la directory del database KeePass esista
+  ansible.builtin.file:
+    path: "{{ keepass_db_dir }}"
+    state: directory
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    mode: "0700"
+
+- name: Scarica il database KeePass da WebDAV
+  ansible.builtin.get_url:
+    url: "{{ keepass_webdav_url }}"
+    dest: "{{ keepass_db_dir }}/{{ keepass_db_filename }}"
+    url_username: "{{ vault_keepass_webdav_username | default(omit) }}"
+    url_password: "{{ vault_keepass_webdav_password | default(omit) }}"
+    force_basic_auth: "{{ (vault_keepass_webdav_username | default('') | length) > 0 }}"
+    force: "{{ keepass_download_force | bool }}"
+    tmp_dest: "{{ keepass_db_dir }}"
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    mode: "0600"
+  no_log: true

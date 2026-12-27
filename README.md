@@ -8,6 +8,7 @@ Automazione della workstation **Arch Linux** tramite `ansible-pull`, progettata 
 - **Esecuzione automatica via systemd:** `ansible-pull.timer` giornaliero (`Persistent=true`) con retry automatici e scrittura di un flag `/var/lib/ansible-pull/failed` in caso di errore.
 - **Sicuro su rolling release:** i task garantiscono la presenza dei pacchetti (`state: present`) ma **non** eseguono aggiornamenti automatici di sistema (`pacman -Syu` / `yay` restano manuali).
 - **Integrazione con `chezmoi`:** inizializza la configurazione se assente, installa la chiave `age` dalla vault e rileva eventuale drift dei dotfile esposto tramite banner nel terminale.
+- **Download database KeePass:** scarica un file `.kdbx` da WebDAV nella directory configurata, con credenziali lette dalla vault.
 
 ## Prerequisiti
 
@@ -36,6 +37,27 @@ Per modificare il file cifrato:
 ```bash
 ansible-vault edit vars/vault.yml --vault-password-file ~/.config/ansible/vault-pass
 ```
+
+### Download database KeePass da WebDAV
+
+Il ruolo `keepass` scarica un database `.kdbx` da un server WebDAV. Configura in `group_vars/all/vars.yml`:
+
+```yaml
+enable_keepass_download: true
+keepass_webdav_url: "https://webdav.example.com/path/passwords.kdbx"
+keepass_db_dir: "/home/filippo/.local/share/keepassxc"
+keepass_db_filename: "passwords.kdbx"
+keepass_download_force: false  # true per sovrascrivere il file locale a ogni run
+```
+
+Se il server richiede autenticazione, aggiungi le credenziali alla vault:
+
+```yaml
+vault_keepass_webdav_username: "utente"
+vault_keepass_webdav_password: "password-o-token"
+```
+
+Il file viene salvato con permessi `0600` nella directory `0700`; con `keepass_download_force: false` viene scaricato solo se mancante.
 
 ## Bootstrap da zero
 
