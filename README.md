@@ -44,7 +44,7 @@ Il ruolo `keepass` scarica un database `.kdbx` da un server WebDAV. Configura in
 
 ```yaml
 enable_keepass_download: true
-keepass_webdav_url: "https://webdav.example.com/path/passwords.kdbx"
+vault_keepass_webdav_url: "https://webdav.example.com/path/passwords.kdbx"
 keepass_db_dir: "/home/filippo/.local/share/keepassxc"
 keepass_db_filename: "passwords.kdbx"
 keepass_download_force: false  # true per sovrascrivere il file locale a ogni run

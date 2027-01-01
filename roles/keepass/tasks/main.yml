@@ -6,12 +6,12 @@
 - name: Verifica la configurazione del download KeePass
   ansible.builtin.assert:
     that:
-      - keepass_webdav_url | length > 0
-      - keepass_webdav_url is match('^https?://')
+      - vault_keepass_webdav_url | length > 0
+      - vault_keepass_webdav_url is match('^https?://')
       - keepass_db_dir | length > 0
       - keepass_db_filename | length > 0
     fail_msg: >-
-      Configura keepass_webdav_url, keepass_db_dir e keepass_db_filename
+      Configura vault_keepass_webdav_url, keepass_db_dir e keepass_db_filename
       in group_vars/all/vars.yml prima di abilitare enable_keepass_download.
 
 - name: Recupera i dati dell'utente target
@@ -29,7 +29,7 @@
 
 - name: Scarica il database KeePass da WebDAV
   ansible.builtin.get_url:
-    url: "{{ keepass_webdav_url }}"
+    url: "{{ vault_keepass_webdav_url }}"
     dest: "{{ keepass_db_dir }}/{{ keepass_db_filename }}"
     url_username: "{{ vault_keepass_webdav_username | default(omit) }}"
     url_password: "{{ vault_keepass_webdav_password | default(omit) }}"

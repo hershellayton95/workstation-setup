@@ -27,7 +27,7 @@
   register: chezmoi_config
 
 - name: Inizializza chezmoi dal repository dei dotfiles
-  ansible.builtin.command: "chezmoi init --no-tty {{ chezmoi_dotfiles_repo }}"
+  ansible.builtin.command: "chezmoi init --no-tty {{ vault_chezmoi_dotfiles_repo }}"
   args:
     creates: "{{ target_user_info.home }}/.config/chezmoi/chezmoi.toml"
   become: true
